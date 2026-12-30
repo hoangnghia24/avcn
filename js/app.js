@@ -132,6 +132,9 @@ function sentBox(s, i, opt = {}) {
 const procFeedback = (p, t) => { const g = gradeText(t, p.k); return `<div class="why">${t.trim() ? keyList(p.k, g.hit) : ''}<p><b>Bài mẫu:</b> ${esc(p.en)}</p>${notes(p.n)}</div>`; };
 const steps = p => `<div class="scroll"><table class="stack"><tbody>${p.steps.map((s, i) => { const [e, v] = s.split('|'); return `<tr><td>Bước ${i + 1}</td><td lang="en"><b>${esc(e)}</b></td><td>${esc(v)}</td></tr>`; }).join('')}</tbody></table></div>`;
 
+// Chia danh sách thành phần theo giáo trình và phần theo bài báo
+const two = (list, cls, card) => [['Theo giáo trình và đề mẫu', list.filter(x => !x.paper)], ['Theo 11 bài báo', list.filter(x => x.paper)]].map(([h, L]) => `<h2>${h}</h2><ul class="pick ${cls}">${L.map(card).join('')}</ul>`).join('');
+
 /* ---------- Tổng quan ---------- */
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const doneOf = ids => ids.filter(i => S.done[i]).length;
@@ -143,7 +146,7 @@ function home() {
   const P = progress(), tube = ([h, n, a, b], i) => { const f = pct(a, b), y = 150 - 14 - (f ? 14 + f * .98 : 14);
     return `<a class="tube" href="#${h}" aria-label="${n}: xong ${a} trên ${b}"><span>${n}</span><small>${a}/${b}</small><svg viewBox="0 0 60 156" aria-hidden="true"><defs><clipPath id="k${i}"><path d="M14 8v118a16 16 0 0 0 32 0V8z"/></clipPath></defs><rect class="liq" clip-path="url(#k${i})" x="10" y="${y}" width="40" height="160" style="fill:var(--c${i + 1})"/><path class="glass" d="M9 8h42M14 8v118a16 16 0 0 0 32 0V8"/></svg></a>`; };
   main.innerHTML = `<div class="hero"><div><h1>Ôn thi tiếng Anh chuyên ngành hóa học và thực phẩm</h1>
-  <p>Học từng phần, rồi làm đề theo đúng cấu trúc đề mẫu. Câu nào cũng có giải thích vì sao đáp án đúng.</p>
+  <p>Học từng phần theo giáo trình và 11 bài báo, rồi làm đề theo đúng cấu trúc đề mẫu. Câu nào cũng có giải thích vì sao đáp án đúng.</p>
   <div class="row"><a class="btn pri" href="#de-thi-${S.run && !S.run.done ? 'dang-lam' : 'de1'}">${S.run && !S.run.done ? 'Làm tiếp bài đang dở' : 'Làm đề mẫu'}</a><a class="btn" href="#tu-vung">Học từ vựng</a></div></div>
   <div class="rack">${P.map(tube).join('')}</div></div>
   <div id="q1"></div>
@@ -159,7 +162,7 @@ function home() {
   <tr><td><b>Mẫu B: câu 31–34 dịch câu</b></td><td>2 điểm</td><td>Mỗi câu 0,5 điểm</td></tr>
   <tr><td><b>Mẫu B: câu 35 tả quy trình</b></td><td>2 điểm</td><td>Kimchi, dưa chuột muối: học thứ tự bước và câu bị động</td></tr></tbody></table></div>
   <h2>Thứ tự ôn nên theo</h2>
-  <ol class="exs"><li>Học các chủ đề từ vựng về an toàn thực phẩm, phụ gia, bia và rau muối.</li><li>Ôn bị động, rút gọn mệnh đề và từ loại, vì phần điền từ hỏi nhiều nhất ở đây.</li><li>Đọc các bài Unit 1, 3, 39, 40, 44, 45.</li><li>Dịch từng câu của đoạn phụ gia, rồi viết lại cả đoạn mà không nhìn mẫu.</li><li>Làm đề ở chế độ luyện tập, sau đó làm lại ở chế độ thi thử có tính giờ.</li></ol>
+  <ol class="exs"><li>Học các chủ đề từ vựng về an toàn thực phẩm, phụ gia, bia và rau muối.</li><li>Ôn bị động, rút gọn mệnh đề và từ loại, vì phần điền từ hỏi nhiều nhất ở đây.</li><li>Đọc các bài Unit 1, 3, 39, 40, 44, 45, rồi đến <a href="#bai-bao">11 bài báo</a>.</li><li>Dịch từng câu của đoạn phụ gia, rồi viết lại cả đoạn mà không nhìn mẫu.</li><li>Làm đề ở chế độ luyện tập, sau đó làm lại ở chế độ thi thử có tính giờ.</li></ol>
   <p class="mute small">Tiến độ được lưu trên trình duyệt này.</p>`;
   const q = BANK[Math.floor(Date.now() / 864e5) % BANK.length]; $('#q1').append(el('<h2>Câu hỏi hôm nay</h2>'), mcq(q));
 }
@@ -170,7 +173,7 @@ const VT = [['tu-vung', 'Theo chủ đề'], ['tu-vung-tra-cuu', 'Tra cả từ 
 function vocab(sub) {
   if (sub === 'tra-cuu') return dict(); if (sub === 'nhom') return groups();
   const t = TOPICS.find(t => t.id === sub); if (t) return topic(t);
-  main.innerHTML = `<h1>Từ vựng</h1>${tabs(VT, 'tu-vung')}<p>${TMAP.size} từ trọng tâm có câu ví dụ, chia theo chủ đề thi. Phiên âm theo giọng Anh.</p><ul class="pick s1">${TOPICS.map(t => { const k = t.words.filter(w => S.known[w[0].toLowerCase()]).length; return `<li><a href="#tu-vung-${t.id}"><b>${esc(t.name)}</b><span>${t.words.length} từ, đã nhớ ${k}</span></a></li>`; }).join('')}</ul>
+  main.innerHTML = `<h1>Từ vựng</h1>${tabs(VT, 'tu-vung')}<p>${TMAP.size} từ trọng tâm có câu ví dụ, chia theo chủ đề thi. Phiên âm theo giọng Anh.</p>${two(TOPICS, 's1', t => { const k = t.words.filter(w => S.known[w[0].toLowerCase()]).length; return `<li><a href="#tu-vung-${t.id}"><b>${esc(t.name)}</b><span>${t.words.length} từ, đã nhớ ${k}</span></a></li>`; })}
   <details><summary>Cách đọc ký hiệu phiên âm</summary><div class="scroll"><table><tbody>${[['iː', 'i dài', 'yeast'], ['ɪ', 'i ngắn', 'mix'], ['e', 'e', 'vessel'], ['æ', 'giữa a và e, miệng mở rộng', 'malt mash', 'mash'], ['ɑː', 'a dài', 'barley'], ['ɒ', 'o ngắn', 'bottle'], ['ɔː', 'o dài', 'salt'], ['ʊ', 'u ngắn', 'good'], ['uː', 'u dài', 'food'], ['ʌ', 'giống ă', 'butter'], ['ɜː', 'ơ dài', 'wort'], ['ə', 'ơ nhẹ, không nhấn', 'water'], ['θ', 'đặt lưỡi giữa răng, thổi hơi', 'method'], ['ð', 'như trên nhưng rung', 'with'], ['ʃ', 's nặng, chu môi', 'mash'], ['ʒ', 'như trên nhưng rung', 'extrusion'], ['tʃ', 'ch bật hơi', 'cheese'], ['dʒ', 'gi, bật mạnh', 'ginger'], ['ŋ', 'ng', 'drying'], ['j', 'như d miền Nam, i lướt', 'yeast']].map(r => { const w = r[3] || r[2]; return `<tr><td class="ipa">/${r[0]}/</td><td>${r[1]}</td><td>${w} ${ipaTag(w)}</td><td>${sayBtn(w)}</td></tr>`; }).join('')}</tbody></table></div><p>Dấu ˈ đứng trước âm tiết nhấn chính, dấu ˌ đứng trước âm tiết nhấn phụ.</p></details>`;
 }
 const POS = { n: 'danh từ', v: 'động từ', adj: 'tính từ', adv: 'trạng từ', phr: 'cụm từ', np: 'cụm danh từ' }, pos = p => p.split(/([a-z]+)/i).map(x => POS[x] || x).join('');
@@ -225,7 +228,7 @@ const wrapW = s => s.split(/([A-Za-z][A-Za-z'’]*)/).map((x, i) => i % 2 ? `<sp
 function passage(t, ev) { const i = ev ? t.indexOf(ev) : -1; return i < 0 ? wrapW(t) : wrapW(t.slice(0, i)) + '<mark>' + wrapW(ev) + '</mark>' + wrapW(t.slice(i + ev.length)); }
 function reading(sub) {
   const r = READING.find(r => r.id === sub);
-  if (!r) { main.innerHTML = `<h1>Đọc hiểu</h1><p>Các bài đọc bám theo những unit có trong đề mẫu. Bấm vào một từ để xem phiên âm và nghĩa.</p><ul class="pick s3">${READING.map(r => `<li><a href="#doc-${r.id}"><b>${esc(r.t)}</b><span>${esc(r.src)}, ${r.q.length} câu hỏi${S.done[r.id] ? ', đã làm' : ''}</span></a></li>`).join('')}</ul>`; return; }
+  if (!r) { main.innerHTML = `<h1>Đọc hiểu</h1><p>Các bài đọc bám theo những unit có trong đề mẫu. Bấm vào một từ để xem phiên âm và nghĩa.</p>${two(READING, 's3', r => `<li><a href="#doc-${r.id}"><b>${esc(r.t)}</b><span>${esc(r.src)}, ${r.q.length} câu hỏi${S.done[r.id] ? ', đã làm' : ''}</span></a></li>`)}`; return; }
   main.innerHTML = `<p style="margin-top:1.5rem"><a href="#doc">Tất cả bài đọc</a></p><h1>${esc(r.t)}</h1><p class="mute">${esc(r.src)}. Bấm vào từ để tra nghĩa.</p><div class="read"><div><div class="row"><button id="tv" aria-pressed="false">Hiện bản dịch</button><button id="rd">Nghe cả bài</button><button id="st">Dừng</button></div><div class="pass"></div></div><div id="rq"></div></div>`;
   const draw = ev => { $('.pass').innerHTML = r.p.map(p => `<p lang="en">${passage(p[0], ev)}</p><p class="tr mute small" ${$('#tv').getAttribute('aria-pressed') === 'true' ? '' : 'hidden'}>${esc(p[1])}</p>`).join(''); }; draw();
   $('#tv').onclick = e => { const v = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', v); $$('.tr').forEach(x => x.hidden = !v); };
@@ -244,7 +247,7 @@ function player(text, bySent) {
 }
 function listening(sub) {
   const l = LISTENING.find(l => l.id === sub);
-  if (!l) { main.innerHTML = `<h1>Nghe điền từ</h1><p>Giống Part 1 của đề mẫu. Bài do giọng đọc của trình duyệt đọc nên bạn chỉnh được tốc độ và nghe lại từng câu.</p><ul class="pick s4">${LISTENING.map((l, i) => `<li><a href="#nghe-${l.id}"><b>${esc(l.t)}</b><span>${l.ex.length} chỗ trống${i ? '' : ', bài trong đề mẫu'}${S.done[l.id] ? ', đã làm' : ''}</span></a></li>`).join('')}</ul>`; return; }
+  if (!l) { main.innerHTML = `<h1>Nghe điền từ</h1><p>Giống Part 1 của đề mẫu. Bài do giọng đọc của trình duyệt đọc nên bạn chỉnh được tốc độ và nghe lại từng câu.</p>${two(LISTENING, 's4', (l, i) => `<li><a href="#nghe-${l.id}"><b>${esc(l.t)}</b><span>${l.ex.length} chỗ trống${l.id === 'l1' ? ', bài trong đề mẫu' : ''}${S.done[l.id] ? ', đã làm' : ''}</span></a></li>`)}`; return; }
   main.innerHTML = `<p style="margin-top:1.5rem"><a href="#nghe">Tất cả bài nghe</a></p><h1>${esc(l.t)}</h1><p>Đọc lướt chỗ trống để đoán từ loại, nghe lần một để hiểu ý, lần hai để điền.</p>`;
   const g = gaps([l.text], l.ex), a = el('<div><div class="row"><button class="pri">Kiểm tra</button><button class="ag" hidden>Làm lại</button></div><div aria-live="polite" class="rs"></div></div>');
   main.append(player(plain(l.text), true), g, a);
@@ -262,9 +265,9 @@ function translate(sub) {
   if (q) { main.innerHTML = `<p style="margin-top:1.5rem"><a href="#dich">Tất cả bài dịch</a></p><h1>${esc(q.t)}</h1><p>${esc(q.vi)}</p><h2>Các bước</h2>${steps(q)}<h2>Viết thành đoạn văn</h2><p>Dùng First, Then, Next, After that, Finally để nối bước, và câu bị động vì không cần nói ai làm. ${HINT}</p>`;
     const b = el(`<div><textarea style="min-height:12rem" lang="en" spellcheck="false" aria-label="Đoạn văn tiếng Anh"></textarea><div class="row"><button class="pri">Kiểm tra</button></div><div aria-live="polite"></div></div>`); $('button', b).onclick = () => { b.lastElementChild.innerHTML = procFeedback(q, $('textarea', b).value); fin(q.id)(); }; main.append(b); return; }
   if (sub === 'cau') { main.innerHTML = `<p style="margin-top:1.5rem"><a href="#dich">Tất cả bài dịch</a></p><h1>Dịch câu lẻ</h1><p>Giống câu 31–34 của đề mẫu. ${HINT}</p>`; SENTS.forEach((s, i) => main.append(sentBox(s, i + 1))); return; }
-  main.innerHTML = `<h1>Dịch Việt sang Anh</h1><h2>Đoạn văn</h2><p>Part 4 của mẫu A, 4 điểm. Dịch từng câu, rồi ghép lại.</p><ul class="pick s5">${PARAS.map((p, i) => `<li><a href="#dich-${p.id}"><b>${esc(p.t)}</b><span>${p.s.length} câu${i ? '' : ', bài trong đề mẫu'}${S.done[p.id] ? ', đã làm' : ''}</span></a></li>`).join('')}</ul>
+  main.innerHTML = `<h1>Dịch Việt sang Anh</h1><h2>Đoạn văn</h2><p>Part 4 của mẫu A, 4 điểm. Dịch từng câu, rồi ghép lại.</p><ul class="pick s5">${PARAS.map((p, i) => `<li><a href="#dich-${p.id}"><b>${esc(p.t)}</b><span>${p.s.length} câu${i ? p.paper ? ', theo bài báo' : '' : ', bài trong đề mẫu'}${S.done[p.id] ? ', đã làm' : ''}</span></a></li>`).join('')}</ul>
   <h2>Câu lẻ</h2><ul class="pick s5"><li><a href="#dich-cau"><b>${SENTS.length} câu dịch</b><span>8 câu đầu lấy từ đề mẫu</span></a></li></ul>
-  <h2>Tả quy trình</h2><ul class="pick s5">${PROCESS.map((p, i) => `<li><a href="#dich-${p.id}"><b>${esc(p.t)}</b><span>${p.steps.length} bước${i < 2 ? ', có trong đề mẫu' : ''}${S.done[p.id] ? ', đã làm' : ''}</span></a></li>`).join('')}</ul>`;
+  <h2>Tả quy trình</h2><ul class="pick s5">${PROCESS.map((p, i) => `<li><a href="#dich-${p.id}"><b>${esc(p.t)}</b><span>${p.steps.length} bước${i < 2 ? ', có trong đề mẫu' : p.paper ? ', theo bài báo' : ''}${S.done[p.id] ? ', đã làm' : ''}</span></a></li>`).join('')}</ul>`;
 }
 
 /* ---------- Đề thi ---------- */
@@ -281,7 +284,7 @@ function exams(sub) {
     <div class="row"><button class="pri" id="thi">Bắt đầu thi thử</button><button id="lt">Luyện tập</button></div>${h.length ? `<h2>Các lần đã làm</h2><ul>${h.slice(-8).reverse().map(x => `<li>${new Date(x.d).toLocaleDateString('vi-VN')}: ${num(x.p)}/10</li>`).join('')}</ul>` : ''}`;
     $('#thi').onclick = () => start({ id: e.id }); $('#lt').onclick = () => practice(e); return; }
   const card = e => `<li><a href="#de-thi-${e.id}"><b>${esc(e.name)}</b><span>${e.kind}, ${e.min} phút${S.scores[e.id]?.length ? `, cao nhất ${num(Math.max(...S.scores[e.id].map(x => x.p)))}` : ''}</span></a></li>`, w = Object.keys(S.wrong).length;
-  main.innerHTML = `<h1>Đề thi</h1>${S.run && !S.run.done ? '<p class="field">Bạn có bài thi thử chưa nộp. <a href="#de-thi-dang-lam">Làm tiếp</a></p>' : ''}<h2>Theo file đề mẫu</h2><ul class="pick s6">${EXAMS.filter(e => e.real).map(card).join('')}</ul><h2>Đề soạn thêm cùng cấu trúc</h2><ul class="pick s6">${EXAMS.filter(e => !e.real).map(card).join('')}</ul>
+  main.innerHTML = `<h1>Đề thi</h1>${S.run && !S.run.done ? '<p class="field">Bạn có bài thi thử chưa nộp. <a href="#de-thi-dang-lam">Làm tiếp</a></p>' : ''}<h2>Theo file đề mẫu</h2><ul class="pick s6">${EXAMS.filter(e => e.real).map(card).join('')}</ul><h2>Đề soạn thêm cùng cấu trúc</h2><ul class="pick s6">${EXAMS.filter(e => !e.real && !e.paper).map(card).join('')}</ul><h2>Đề từ 11 bài báo</h2><ul class="pick s6">${EXAMS.filter(e => e.paper).map(card).join('')}</ul>
   <h2>Đề ngẫu nhiên</h2><p>Rút câu từ ngân hàng ${BANK.length} câu trắc nghiệm, mỗi câu 1 phút.</p><div class="row"><label>Số câu <select id="sc"><option>10</option><option selected>20</option><option>40</option></select></label><button id="rn">Tạo đề</button></div>
   <h2>Câu đã làm sai</h2><p>${w ? `Có ${w} câu cần ôn lại. Làm đúng thì câu tự rời danh sách.` : 'Chưa có câu sai nào. Câu trắc nghiệm bạn làm sai sẽ được gom về đây.'}</p>${w ? '<a class="btn" href="#de-thi-cau-sai">Ôn câu sai</a>' : ''}`;
   $('#rn').onclick = () => start({ id: 'ngau-nhien', idx: shuffle(BANK.map((_, i) => i), rnd()).slice(0, +$('#sc').value) });
@@ -327,8 +330,14 @@ function run() {
   const t = () => { const s = Math.max(0, Math.round((R.end - Date.now()) / 1000)); $('time', bar).textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (!s) submit(); }; tick = setInterval(t, 1000); t();
 }
 
+/* ---------- Bài báo ---------- */
+function papers() {
+  main.innerHTML = `<h1>11 bài báo khoa học</h1><p>Mỗi bài có ý chính, từ khóa có phiên âm, bài đọc rút gọn kèm câu hỏi và đoạn dịch. Bài đọc được viết lại cho dễ học, hãy mở file gốc khi cần số liệu đầy đủ.</p>
+  <p><a href="#ngu-phap-bai-bao">Mẫu câu trong bài báo khoa học</a> nên xem trước. Khi thuộc bài, làm <a href="#de-thi-de8">đề 8</a>, <a href="#de-thi-de9">đề 9</a> và <a href="#de-thi-de10">đề 10</a>.</p>` + PAPERS.map((p, i) => `<section class="q"><h2 style="margin-top:.6rem">${i + 1}. ${esc(p.name)}</h2><p class="mute small">${esc(p.src)}</p><p>${esc(p.sum)}</p><div class="row"><a class="btn" href="#tu-vung-${p.id}">Từ vựng</a><a class="btn" href="#doc-${p.id}">Bài đọc</a><a class="btn" href="#dich-d${p.id}">Đoạn dịch</a>${p.proc ? `<a class="btn" href="#dich-qt${p.id}">Quy trình</a>` : ''}</div></section>`).join('');
+}
+
 /* ---------- Điều hướng ---------- */
-const R = { 'tu-vung': vocab, 'ngu-phap': grammar, 'doc': reading, 'nghe': listening, 'dich': translate, 'de-thi': exams };
+const R = { 'tu-vung': vocab, 'ngu-phap': grammar, 'bai-bao': papers, 'doc': reading, 'nghe': listening, 'dich': translate, 'de-thi': exams };
 function route() {
   const h = decodeURIComponent(location.hash.slice(1)); if (h === 'noi-dung') return main.focus();
   clearInterval(tick); stop(); $('#pop').hidden = true;
